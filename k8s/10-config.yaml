@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: reucle-config
+  namespace: reucle
+data:
+  PORT: "8080"
+---
+# Demo value only. Use a real secret store outside the course demo.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: reucle-secret
+  namespace: reucle
+type: Opaque
+stringData:
+  GF_SECURITY_ADMIN_PASSWORD: reucle-demo

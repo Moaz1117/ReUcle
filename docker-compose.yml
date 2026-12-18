@@ -1,0 +1,90 @@
+services:
+  user-service:
+    build:
+      context: .
+      args: {SERVICE: user-service}
+    restart: unless-stopped
+    ports: ['3001:8080']
+  bin-service:
+    build:
+      context: .
+      args: {SERVICE: bin-service}
+    restart: unless-stopped
+    ports: ['3002:8080']
+  collection-service:
+    build:
+      context: .
+      args: {SERVICE: collection-service}
+    restart: unless-stopped
+    ports: ['3003:8080']
+  fleet-service:
+    build:
+      context: .
+      args: {SERVICE: fleet-service}
+    restart: unless-stopped
+    ports: ['3004:8080']
+  material-service:
+    build:
+      context: .
+      args: {SERVICE: material-service}
+    restart: unless-stopped
+    ports: ['3005:8080']
+  inventory-service:
+    build:
+      context: .
+      args: {SERVICE: inventory-service}
+    restart: unless-stopped
+    ports: ['3006:8080']
+  reward-service:
+    build:
+      context: .
+      args: {SERVICE: reward-service}
+    restart: unless-stopped
+    ports: ['3007:8080']
+  payment-service:
+    build:
+      context: .
+      args: {SERVICE: payment-service}
+    restart: unless-stopped
+    ports: ['3008:8080']
+  shop-service:
+    build:
+      context: .
+      args: {SERVICE: shop-service}
+    restart: unless-stopped
+    ports: ['3009:8080']
+  marketplace-service:
+    build:
+      context: .
+      args: {SERVICE: marketplace-service}
+    restart: unless-stopped
+    ports: ['3010:8080']
+  analytics-service:
+    build:
+      context: .
+      args: {SERVICE: analytics-service}
+    restart: unless-stopped
+    ports: ['3011:8080']
+  notification-service:
+    build:
+      context: .
+      args: {SERVICE: notification-service}
+    restart: unless-stopped
+    ports: ['3012:8080']
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    restart: unless-stopped
+    ports: ['9090:9090']
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+  grafana:
+    image: grafana/grafana:11.1.0
+    restart: unless-stopped
+    ports: ['3000:3000']
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD}
+    volumes:
+      - ./monitoring/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoring/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./monitoring/reucle-dashboard.json:/var/lib/grafana/dashboards/reucle.json:ro
