@@ -66,7 +66,7 @@ pipeline {
                     withCredentials([usernamePassword(credentialsId: 'GHCR_CREDENTIALS', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
                         sh 'echo $PASS | docker login ghcr.io -u $USER --password-stdin'
                         for (svc in services) {
-                            sh "docker build -t ${REGISTRY}/reucle-${svc}:build-${env.BUILD_NUMBER} ./services/${svc}"
+                            sh "docker build -t ${REGISTRY}/reucle-${svc}:build-${env.BUILD_NUMBER} --build-arg SERVICE=${svc} ."
                             sh "docker push ${REGISTRY}/reucle-${svc}:build-${env.BUILD_NUMBER}"
                         }
                     }

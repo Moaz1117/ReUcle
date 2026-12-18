@@ -170,8 +170,39 @@ jobs:
       - name: Build and push ${{ matrix.service }}
         uses: docker/build-push-action@v5
         with:
-          context: ./services/${{ matrix.service }}
+          context: .
+          build-args: SERVICE=${{ matrix.service }}
           push: true
           tags: |
             ghcr.io/moaz1117/reucle-${{ matrix.service }}:sha-${{ github.sha }}
             ghcr.io/moaz1117/reucle-${{ matrix.service }}:${{ github.ref_name }}
+
+  deploy-ec2:
+    name: Deploy to AWS EC2 (manual approval)
+    needs: build-and-push
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    # Approval gate: Settings > Environments > production > Required reviewers
+    environment: production
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Copy files and start the stack on EC2
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          install -m 600 /dev/null key.pem
+          printf '%s\n' "$EC2_SSH_KEY" > key.pem
+          SSH="ssh -i key.pem -o StrictHostKeyChecking=accept-new ubuntu@$EC2_HOST"
+          $SSH 'mkdir -p ~/reucle'
+          scp -i key.pem -r docker-compose.ec2.yml monitoring "ubuntu@$EC2_HOST:reucle/"
+          echo "$GHCR_TOKEN" | $SSH "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+          printf 'IMAGE_TAG=%s\nGRAFANA_PASSWORD=%s\n' "$IMAGE_TAG" "$GRAFANA_PASSWORD" | $SSH 'umask 077; cat > ~/reucle/.env'
+          $SSH 'cd ~/reucle && docker compose -f docker-compose.ec2.yml pull && docker compose -f docker-compose.ec2.yml up -d --remove-orphans'
+          $SSH 'sleep 20; curl -fsS http://localhost:3002/health'
+          $SSH 'docker logout ghcr.io'

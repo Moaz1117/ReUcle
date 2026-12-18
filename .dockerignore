@@ -1,0 +1,4 @@
+**/target
+**/.scannerwork
+.git
+.env
