@@ -202,7 +202,7 @@ jobs:
   deploy-ec2:
     name: Deploy to AWS EC2 (manual approval)
     needs: build-and-push
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
     # Approval gate: Settings > Environments > production > Required reviewers
     environment: production
