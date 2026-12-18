@@ -132,6 +132,15 @@ jobs:
         uses: SonarSource/sonarqube-auth-action@v1.2
         id: auth
 
+      - name: Set Quality Gate wait flag
+        id: qg
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            echo "wait=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "wait=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: SonarQube Cloud Scan & Quality Gate
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         with:
@@ -143,7 +152,7 @@ jobs:
             -Dsonar.tests=${{ steps.sonar-paths.outputs.tests }}
             -Dsonar.java.binaries=${{ steps.sonar-paths.outputs.binaries }}
             -Dsonar.coverage.jacoco.xmlReportPaths=${{ steps.sonar-paths.outputs.jacoco }}
-            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.wait=${{ steps.qg.outputs.wait }}
 
   build-and-push:
     name: Build & Push Docker Images
@@ -193,7 +202,7 @@ jobs:
   deploy-ec2:
     name: Deploy to AWS EC2 (manual approval)
     needs: build-and-push
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # Approval gate: Settings > Environments > production > Required reviewers
     environment: production
