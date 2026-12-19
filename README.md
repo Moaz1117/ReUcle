@@ -21,21 +21,7 @@ The system is built as 12 Java microservices. Each one is packaged as its own Do
 
 ---
 
-## Architecture
 
-### Container diagram
-Each container is one Docker image and one Kubernetes Deployment.
-
-![Container diagram](docs/diagrams/container.png)
-
-### Component diagram
-![Component diagram](docs/diagrams/component.png)
-
-### Deployment diagram
-![Deployment diagram](docs/diagrams/deployment.png)
-
-### Activity diagram (bin collection)
-![Activity diagram](docs/diagrams/activity.png)
 
 ### Services
 
