@@ -222,7 +222,7 @@ jobs:
           printf '%s\n' "$EC2_SSH_KEY" > key.pem
           SSH="ssh -i key.pem -o StrictHostKeyChecking=accept-new ubuntu@$EC2_HOST"
           $SSH 'mkdir -p ~/reucle'
-          scp -i key.pem -r docker-compose.ec2.yml monitoring "ubuntu@$EC2_HOST:reucle/"
+          scp -i key.pem -r docker-compose.ec2.yml monitoring ui "ubuntu@$EC2_HOST:reucle/"
           echo "$GHCR_TOKEN" | $SSH "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
           printf 'IMAGE_TAG=%s\nGRAFANA_PASSWORD=%s\n' "$IMAGE_TAG" "$GRAFANA_PASSWORD" | $SSH 'umask 077; cat > ~/reucle/.env'
           $SSH 'cd ~/reucle && docker compose -f docker-compose.ec2.yml pull && docker compose -f docker-compose.ec2.yml up -d --remove-orphans'
