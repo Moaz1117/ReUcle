@@ -4,7 +4,7 @@ ReUcle connects smart bins, waste collection and recycling into one platform. Sm
 
 The system is built as 12 Java microservices. Each one is packaged as its own Docker image, tested in CI, analysed by SonarQube, pushed to GitHub Container Registry, and deployed to AWS EC2 (Docker Compose) and Kubernetes (Minikube). Prometheus and Grafana monitor everything.
 
-**Demo video:** _add link here_
+**Demo video:** https://drive.google.com/file/d/1CwS8EhaV3hP61M9JIQHKYeH4DYOu6Db3/view?usp=drive_link
 
 ---
 
