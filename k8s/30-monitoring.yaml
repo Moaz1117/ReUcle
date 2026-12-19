@@ -1,0 +1,314 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: reucle
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 10s
+      evaluation_interval: 10s
+    rule_files: ['/etc/prometheus/alerts.yml']
+    scrape_configs:
+      - job_name: user-service
+        static_configs:
+          - targets: ['user-service:8080']
+      - job_name: bin-service
+        static_configs:
+          - targets: ['bin-service:8080']
+      - job_name: collection-service
+        static_configs:
+          - targets: ['collection-service:8080']
+      - job_name: fleet-service
+        static_configs:
+          - targets: ['fleet-service:8080']
+      - job_name: material-service
+        static_configs:
+          - targets: ['material-service:8080']
+      - job_name: inventory-service
+        static_configs:
+          - targets: ['inventory-service:8080']
+      - job_name: reward-service
+        static_configs:
+          - targets: ['reward-service:8080']
+      - job_name: payment-service
+        static_configs:
+          - targets: ['payment-service:8080']
+      - job_name: shop-service
+        static_configs:
+          - targets: ['shop-service:8080']
+      - job_name: marketplace-service
+        static_configs:
+          - targets: ['marketplace-service:8080']
+      - job_name: analytics-service
+        static_configs:
+          - targets: ['analytics-service:8080']
+      - job_name: notification-service
+        static_configs:
+          - targets: ['notification-service:8080']
+  alerts.yml: |
+    groups:
+      - name: reucle
+        rules:
+          - alert: ServiceDown
+            expr: up == 0
+            for: 30s
+            labels: {severity: critical}
+            annotations:
+              summary: "{{ $labels.job }} is down"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasource
+  namespace: reucle
+data:
+  datasource.yml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        uid: prom
+        type: prometheus
+        access: proxy
+        url: http://prometheus:9090
+        isDefault: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-providers
+  namespace: reucle
+data:
+  dashboards.yml: |
+    apiVersion: 1
+    providers:
+      - name: reucle
+        type: file
+        options:
+          path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards
+  namespace: reucle
+data:
+  reucle-dashboard.json: |
+    {
+     "uid": "reucle",
+     "title": "ReUcle Services",
+     "refresh": "10s",
+     "time": {
+      "from": "now-15m",
+      "to": "now"
+     },
+     "schemaVersion": 39,
+     "panels": [
+      {
+       "id": 1,
+       "title": "Service up (1) / down (0)",
+       "type": "stat",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "up",
+         "legendFormat": "{{job}}"
+        }
+       ]
+      },
+      {
+       "id": 2,
+       "title": "HTTP requests per second",
+       "type": "timeseries",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "rate(http_requests_total[1m])",
+         "legendFormat": "{{job}}"
+        }
+       ]
+      },
+      {
+       "id": 3,
+       "title": "JVM memory used (bytes)",
+       "type": "timeseries",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "jvm_memory_used_bytes",
+         "legendFormat": "{{job}}"
+        }
+       ]
+      },
+      {
+       "id": 4,
+       "title": "CPU cores used",
+       "type": "timeseries",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "rate(process_cpu_seconds_total[1m])",
+         "legendFormat": "{{job}}"
+        }
+       ]
+      },
+      {
+       "id": 5,
+       "title": "Errors per second",
+       "type": "timeseries",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "rate(http_errors_total[1m])",
+         "legendFormat": "{{job}}"
+        }
+       ]
+      },
+      {
+       "id": 6,
+       "title": "Firing alerts",
+       "type": "timeseries",
+       "datasource": {
+        "type": "prometheus",
+        "uid": "prom"
+       },
+       "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+       },
+       "targets": [
+        {
+         "refId": "A",
+         "expr": "ALERTS{alertstate=\"firing\"}",
+         "legendFormat": "{{alertname}} {{job}}"
+        }
+       ]
+      }
+     ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus
+  namespace: reucle
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: prometheus}
+  template:
+    metadata:
+      labels: {app: prometheus}
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus:v2.53.0
+          ports: [{containerPort: 9090}]
+          volumeMounts:
+            - {name: config, mountPath: /etc/prometheus}
+      volumes:
+        - name: config
+          configMap: {name: prometheus-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus
+  namespace: reucle
+spec:
+  type: NodePort
+  selector: {app: prometheus}
+  ports: [{port: 9090, targetPort: 9090, nodePort: 30090}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: reucle
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: grafana}
+  template:
+    metadata:
+      labels: {app: grafana}
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:11.1.0
+          ports: [{containerPort: 3000}]
+          envFrom:
+            - secretRef: {name: reucle-secret}
+          volumeMounts:
+            - {name: ds, mountPath: /etc/grafana/provisioning/datasources}
+            - {name: prov, mountPath: /etc/grafana/provisioning/dashboards}
+            - {name: dash, mountPath: /var/lib/grafana/dashboards}
+      volumes:
+        - name: ds
+          configMap: {name: grafana-datasource}
+        - name: prov
+          configMap: {name: grafana-providers}
+        - name: dash
+          configMap: {name: grafana-dashboards}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana
+  namespace: reucle
+spec:
+  type: NodePort
+  selector: {app: grafana}
+  ports: [{port: 3000, targetPort: 3000, nodePort: 30030}]

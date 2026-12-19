@@ -1,0 +1,73 @@
+services:
+  user-service:
+    image: ghcr.io/moaz1117/reucle-user-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3001:8080']
+  bin-service:
+    image: ghcr.io/moaz1117/reucle-bin-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3002:8080']
+  collection-service:
+    image: ghcr.io/moaz1117/reucle-collection-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3003:8080']
+  fleet-service:
+    image: ghcr.io/moaz1117/reucle-fleet-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3004:8080']
+  material-service:
+    image: ghcr.io/moaz1117/reucle-material-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3005:8080']
+  inventory-service:
+    image: ghcr.io/moaz1117/reucle-inventory-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3006:8080']
+  reward-service:
+    image: ghcr.io/moaz1117/reucle-reward-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3007:8080']
+  payment-service:
+    image: ghcr.io/moaz1117/reucle-payment-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3008:8080']
+  shop-service:
+    image: ghcr.io/moaz1117/reucle-shop-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3009:8080']
+  marketplace-service:
+    image: ghcr.io/moaz1117/reucle-marketplace-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3010:8080']
+  analytics-service:
+    image: ghcr.io/moaz1117/reucle-analytics-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3011:8080']
+  notification-service:
+    image: ghcr.io/moaz1117/reucle-notification-service:${IMAGE_TAG:?set IMAGE_TAG}
+    restart: unless-stopped
+    ports: ['3012:8080']
+  ui:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports: ['8080:80']
+    volumes:
+      - ./ui/index.html:/usr/share/nginx/html/index.html:ro
+      - ./ui/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    restart: unless-stopped
+    ports: ['9090:9090']
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+  grafana:
+    image: grafana/grafana:11.1.0
+    restart: unless-stopped
+    ports: ['3000:3000']
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set GRAFANA_PASSWORD}
+    volumes:
+      - ./monitoring/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoring/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./monitoring/reucle-dashboard.json:/var/lib/grafana/dashboards/reucle.json:ro

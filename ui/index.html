@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ReUcle Demo Console</title>
+<style>
+  :root { --bg:#f4f6f3; --card:#fff; --ink:#1d2a22; --muted:#66736b; --line:#dfe5e0; --accent:#1f7a4d; --accent-2:#e8f3ec; --err:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--accent); color:#fff; padding:14px 24px; display:flex; align-items:center; gap:24px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:20px; }
+  header small { opacity:.85; }
+  #health { display:flex; flex-wrap:wrap; gap:6px; margin-left:auto; }
+  .pill { font-size:12px; padding:2px 8px; border-radius:999px; background:rgba(255,255,255,.15); }
+  .pill::before { content:"●"; margin-right:4px; color:#ccc; }
+  .pill.up::before { color:#7CFC9A; } .pill.down::before { color:#ff8a80; }
+  #ctx { background:var(--card); border-bottom:1px solid var(--line); padding:8px 24px; display:flex; gap:18px; flex-wrap:wrap; font-size:13px; color:var(--muted); }
+  #ctx b { color:var(--ink); font-family:ui-monospace,monospace; font-weight:600; }
+  main { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:16px; padding:20px 24px 40px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; }
+  section h2 { margin:0; font-size:15px; display:flex; align-items:center; gap:8px; }
+  section h2 span { background:var(--accent-2); color:var(--accent); border-radius:6px; padding:1px 7px; font-size:12px; }
+  section p { margin:0; color:var(--muted); font-size:12.5px; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  input, select { font:inherit; padding:5px 8px; border:1px solid var(--line); border-radius:6px; min-width:0; flex:1 1 90px; }
+  button { font:inherit; padding:5px 10px; border-radius:6px; border:1px solid var(--accent); background:var(--accent); color:#fff; cursor:pointer; }
+  button.ghost { background:#fff; color:var(--accent); }
+  pre { margin:0; background:#0f1a14; color:#d6f5e0; border-radius:6px; padding:8px 10px; font-size:12px; max-height:180px; overflow:auto; white-space:pre-wrap; word-break:break-all; min-height:34px; }
+  pre.err { color:#ffb4ab; }
+  pre .call { color:#8fb8a0; }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>ReUcle Demo Console</h1><small>Smart waste collection, recycling rewards and resale</small></div>
+  <div id="health"></div>
+</header>
+<div id="ctx">
+  <span>Customer: <b id="c-user">–</b></span>
+  <span>Bin: <b id="c-bin">–</b></span>
+  <span>Pickup task: <b id="c-task">–</b></span>
+  <span>Listing: <b id="c-listing">–</b></span>
+  <span>Order: <b id="c-order">–</b></span>
+</div>
+<main>
+  <section>
+    <h2><span>1</span>User service</h2>
+    <p>Register a customer, verify the email, then log in.</p>
+    <div class="row"><input id="u-name" value="Sara Ali" placeholder="Name"><input id="u-email" placeholder="Email"><input id="u-pass" value="pass123" placeholder="Password"></div>
+    <div class="row"><button onclick="register()">Register</button><button class="ghost" onclick="verify()">Verify email</button><button class="ghost" onclick="login()">Log in</button><button class="ghost" onclick="call('user','GET','/users')">List users</button></div>
+    <pre id="o-user"></pre>
+  </section>
+
+  <section>
+    <h2><span>2</span>Bin service</h2>
+    <p>Register a smart bin for the customer and send a sensor fill reading.</p>
+    <div class="row"><input id="b-id" placeholder="Bin id"><input id="b-fill" type="number" value="92" min="0" max="100" title="Fill %"></div>
+    <div class="row"><button onclick="registerBin()">Register bin</button><button class="ghost" onclick="reading()">Send reading</button><button class="ghost" onclick="call('bin','GET','/bins/needing-collection')">Needing collection</button></div>
+    <pre id="o-bin"></pre>
+  </section>
+
+  <section>
+    <h2><span>3</span>Analytics service</h2>
+    <p>Feed reading history and predict when the bin will be full.</p>
+    <div class="row"><input id="a-old" type="number" value="50" title="Fill 6h ago"><input id="a-hours" type="number" value="6" title="Horizon hours"></div>
+    <div class="row"><button onclick="feedHistory()">Add history</button><button class="ghost" onclick="call('analytics','GET','/analytics/predict',{binId:ctx.bin,hours:v('a-hours')})">Predict</button><button class="ghost" onclick="call('analytics','GET','/analytics/urgent')">Urgent bins</button></div>
+    <pre id="o-analytics"></pre>
+  </section>
+
+  <section>
+    <h2><span>4</span>Collection + Fleet</h2>
+    <p>Schedule a pickup, dispatch a truck with a driver, load it and complete the pickup.</p>
+    <div class="row"><select id="f-vehicle"><option>V1</option><option>V2</option></select><input id="f-driver" value="D-7" placeholder="Driver"><input id="f-weight" type="number" value="12" title="Weight kg"></div>
+    <div class="row"><button class="ghost" onclick="call('fleet','GET','/vehicles/available')">Available trucks</button><button onclick="schedule()">Schedule pickup</button><button onclick="dispatch()">Dispatch</button><button onclick="complete()">Complete pickup</button></div>
+    <pre id="o-collection"></pre>
+  </section>
+
+  <section>
+    <h2><span>5</span>Material + Inventory</h2>
+    <p>Value the collected waste and add it to inventory.</p>
+    <div class="row"><select id="m-mat"><option>PLASTIC</option><option>METAL</option><option>PAPER</option><option>GLASS</option><option>ORGANIC</option></select><input id="m-weight" type="number" value="12" title="Weight kg"></div>
+    <div class="row"><button class="ghost" onclick="call('material','GET','/materials')">Materials</button><button onclick="valueIt()">Reward value</button><button onclick="deposit()">Add to inventory</button><button class="ghost" onclick="call('inventory','GET','/inventory')">Inventory</button></div>
+    <pre id="o-material"></pre>
+  </section>
+
+  <section>
+    <h2><span>6</span>Reward service</h2>
+    <p>Credit the customer's share of the material value and check the wallet.</p>
+    <div class="row"><input id="r-weight" type="number" value="12" title="Weight kg"><input id="r-rate" type="number" value="5" title="Points per kg"></div>
+    <div class="row"><button onclick="call('reward','POST','/rewards/credit',{customerId:ctx.user,weight:v('r-weight'),rate:v('r-rate')})">Credit points</button><button class="ghost" onclick="wallet()">Wallet</button></div>
+    <pre id="o-reward"></pre>
+  </section>
+
+  <section>
+    <h2><span>7</span>Shop service</h2>
+    <p>Spend reward points on a shop item (shop calls reward-service).</p>
+    <div class="row"><select id="s-item"><option value="TOTE">Tote bag (50)</option><option value="NOTEBOOK">Notebook (30)</option><option value="BOTTLE">Water bottle (120)</option></select><input id="s-qty" type="number" value="1" min="1" title="Quantity"></div>
+    <div class="row"><button class="ghost" onclick="call('shop','GET','/shop/items')">Items</button><button onclick="order()">Place order</button><button class="ghost" onclick="call('shop','POST','/shop/orders/fulfill',{orderId:ctx.order})">Fulfill</button><button class="ghost" onclick="call('shop','POST','/shop/orders/cancel',{orderId:ctx.order})">Cancel</button><button class="ghost" onclick="wallet('shop')">Wallet</button></div>
+    <pre id="o-shop"></pre>
+  </section>
+
+  <section>
+    <h2><span>8</span>Marketplace + Payment</h2>
+    <p>List recovered material, a recycler reserves it, pays (test mode) and the sale completes.</p>
+    <div class="row"><input id="k-qty" type="number" value="12" title="Quantity kg"><input id="k-price" type="number" value="0.9" step="0.1" title="Price per kg"><input id="k-buyer" value="RecycleCo" placeholder="Buyer"></div>
+    <div class="row"><button onclick="list()">Create listing</button><button class="ghost" onclick="call('marketplace','GET','/listings')">Active listings</button><button onclick="reserve()">Reserve</button><button onclick="pay()">Pay + complete</button></div>
+    <pre id="o-marketplace"></pre>
+  </section>
+
+  <section>
+    <h2><span>9</span>Notification service</h2>
+    <p>Notify the customer (simulated email/SMS gateway).</p>
+    <div class="row"><select id="n-ch"><option>SMS</option><option>EMAIL</option><option>PUSH</option></select><input id="n-msg" value="Your bin was collected and points were added."></div>
+    <div class="row"><button onclick="call('notification','POST','/notifications/send',{recipientId:ctx.user,channel:v('n-ch'),message:v('n-msg')})">Send</button><button class="ghost" onclick="call('notification','GET','/notifications')">Delivery log</button></div>
+    <pre id="o-notification"></pre>
+  </section>
+</main>
+<script>
+const SERVICES = ['user','bin','collection','fleet','material','inventory','reward','payment','shop','marketplace','analytics','notification'];
+const OUT = {user:'user',bin:'bin',analytics:'analytics',collection:'collection',fleet:'collection',material:'material',inventory:'material',reward:'reward',shop:'shop',marketplace:'marketplace',payment:'marketplace',notification:'notification'};
+const ctx = {user:'', bin:'', task:'', listing:'', order:''};
+const v = id => document.getElementById(id).value.trim();
+const rnd = () => Math.random().toString(36).slice(2, 6);
+document.getElementById('u-email').value = 'sara.' + rnd() + '@mail.com';
+document.getElementById('b-id').value = 'BIN-' + rnd().toUpperCase();
+
+function setCtx(k, val) { ctx[k] = val || ''; document.getElementById('c-' + k).textContent = val ? (val.length > 14 ? val.slice(0, 8) + '…' : val) : '–'; }
+
+async function call(svc, method, path, params, outKey) {
+  const qs = params ? '?' + new URLSearchParams(Object.entries(params).filter(([, x]) => x !== '' && x != null)) : '';
+  const out = document.getElementById('o-' + (outKey || OUT[svc]));
+  const line = `<span class="call">${method} ${svc}-service${path}${qs}</span>\n`;
+  try {
+    const res = await fetch(`/api/${svc}${path}${qs}`, {method});
+    const text = await res.text();
+    let data; try { data = JSON.parse(text); } catch { data = text; }
+    out.className = res.ok ? '' : 'err';
+    out.innerHTML = (batching ? out.innerHTML + (out.innerHTML ? '\n' : '') : '') + line + escapeHtml(typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+    out.scrollTop = out.scrollHeight;
+    return res.ok ? data : null;
+  } catch (e) {
+    out.className = 'err'; out.innerHTML = (batching ? out.innerHTML + '\n' : '') + line + escapeHtml(String(e)); return null;
+  }
+}
+let batching = false;
+// Multi-step actions: show every call in the panel instead of only the last one
+const batch = (outKey, fn) => async () => {
+  document.getElementById('o-' + outKey).innerHTML = ''; batching = true;
+  try { await fn(); } finally { batching = false; }
+};
+const escapeHtml = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+async function register() {
+  const r = await call('user','POST','/users/register',{name:v('u-name'),email:v('u-email'),password:v('u-pass')});
+  if (r) setCtx('user', r.userId);
+}
+const verify = () => call('user','POST','/users/verify',{userId:ctx.user});
+const login = () => call('user','POST','/users/login',{email:v('u-email'),password:v('u-pass')});
+async function registerBin() { const r = await call('bin','POST','/bins',{binId:v('b-id'),customerId:ctx.user}); if (r) setCtx('bin', v('b-id')); }
+const reading = batch('bin', async () => {
+  await call('bin','POST','/readings',{binId:ctx.bin || v('b-id'),fill:v('b-fill')});
+  await call('analytics','POST','/analytics/readings',{binId:ctx.bin || v('b-id'),fill:v('b-fill')}, 'bin');
+});
+const feedHistory = batch('analytics', async () => {
+  await call('analytics','POST','/analytics/readings',{binId:ctx.bin,fill:v('a-old'),hoursAgo:6});
+  await call('analytics','POST','/analytics/readings',{binId:ctx.bin,fill:v('b-fill')});
+});
+async function schedule() { const r = await call('collection','POST','/pickups',{binId:ctx.bin}); if (r) setCtx('task', r.taskId); }
+const dispatch = batch('collection', async () => {
+  const a = await call('fleet','POST','/vehicles/dispatch',{vehicleId:v('f-vehicle'),driverId:v('f-driver')});
+  if (a) await call('collection','POST','/dispatch',{taskId:ctx.task,vehicleId:v('f-vehicle')});
+});
+const complete = batch('collection', async () => {
+  const l = await call('fleet','POST','/vehicles/load',{vehicleId:v('f-vehicle'),weight:v('f-weight')});
+  if (!l) return;
+  const c = await call('collection','POST','/complete',{taskId:ctx.task,weight:v('f-weight')});
+  if (c) await call('fleet','POST','/vehicles/return',{vehicleId:v('f-vehicle')}, 'collection').then(() =>
+    document.getElementById('o-collection').innerHTML += '\n<span class="call">pickup COMPLETED, truck returned to depot</span>');
+});
+const valueIt = () => call('material','GET','/materials/reward',{materialId:v('m-mat'),weight:v('m-weight')});
+const deposit = () => call('inventory','POST','/inventory/deposit',{binId:ctx.bin,materialId:v('m-mat'),weight:v('m-weight')});
+const wallet = out => call('reward','GET','/rewards/wallet',{customerId:ctx.user}, out);
+async function order() { const r = await call('shop','POST','/shop/orders',{userId:ctx.user,itemId:v('s-item'),quantity:v('s-qty')}); if (r) setCtx('order', r.orderId); }
+async function list() { const r = await call('marketplace','POST','/listings/create',{materialId:v('m-mat'),quantity:v('k-qty'),price:v('k-price')}); if (r) setCtx('listing', r.listingId); }
+const reserve = () => call('marketplace','POST','/listings/reserve',{listingId:ctx.listing,buyerId:v('k-buyer')});
+const pay = batch('marketplace', async () => {
+  const amount = (parseFloat(v('k-qty')) * parseFloat(v('k-price'))).toFixed(2);
+  const p = await call('payment','POST','/payments',{userId:v('k-buyer'),amount});
+  if (!p) return;
+  const done = await call('marketplace','POST','/listings/purchase',{listingId:ctx.listing});
+  if (done) document.getElementById('o-marketplace').innerHTML += `\n<span class="call">payment ${p.status}, receipt ${p.receiptId.slice(0, 8)}</span>`;
+});
+
+document.getElementById('health').innerHTML = SERVICES.map(s => `<span class="pill" id="h-${s}">${s}</span>`).join('');
+async function health() {
+  for (const s of SERVICES) {
+    fetch(`/api/${s}/health`).then(r => r.ok ? 'up' : 'down').catch(() => 'down')
+      .then(c => document.getElementById('h-' + s).className = 'pill ' + c);
+  }
+}
+health(); setInterval(health, 10000);
+</script>
+</body>
+</html>
